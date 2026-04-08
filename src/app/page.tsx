@@ -1,101 +1,112 @@
-import Image from "next/image";
+"use client";
+import { Truck, DollarSign, Users, Package, TrendingUp, AlertTriangle } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import StatCard from "@/components/StatCard";
+import { getStats, deliveries, revenueData } from "@/lib/data";
+import { formatCurrency } from "@/lib/utils";
 
-export default function Home() {
+const statusColors: Record<string, string> = {
+  pending: "bg-amber-500/20 text-amber-400",
+  "in-transit": "bg-blue-500/20 text-blue-400",
+  delivered: "bg-green-500/20 text-green-400",
+  cancelled: "bg-red-500/20 text-red-400",
+};
+
+export default function Dashboard() {
+  const stats = getStats();
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <p className="text-[var(--muted)] mt-1">Welcome back, Alex</p>
+      </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Today's Deliveries"
+          value={stats.todayDeliveries}
+          subtitle={`${stats.pendingOrders} pending`}
+          icon={Truck}
+          color="purple"
+          trend={{ value: "12% vs yesterday", up: true }}
+        />
+        <StatCard
+          title="Today's Revenue"
+          value={formatCurrency(stats.todayRevenue)}
+          subtitle={`Avg ${formatCurrency(stats.avgOrderValue)}/order`}
+          icon={DollarSign}
+          color="green"
+          trend={{ value: "8% vs yesterday", up: true }}
+        />
+        <StatCard
+          title="Active Drivers"
+          value={stats.activeDrivers}
+          subtitle="1 en-route, 2 available"
+          icon={Users}
+          color="blue"
+        />
+        <StatCard
+          title="METRC Compliance"
+          value={`${stats.metrcCompliance}%`}
+          subtitle={stats.metrcCompliance < 100 ? "Action needed" : "All clear"}
+          icon={stats.metrcCompliance < 100 ? AlertTriangle : Package}
+          color={stats.metrcCompliance < 100 ? "amber" : "green"}
+        />
+      </div>
+
+      {/* Chart + Recent */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Revenue Chart */}
+        <div className="lg:col-span-2 rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="font-semibold">Revenue Trend</h2>
+              <p className="text-sm text-[var(--muted)]">Last 30 days</p>
+            </div>
+            <div className="flex items-center gap-2 text-green-400 text-sm">
+              <TrendingUp size={16} />
+              +18% this month
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={revenueData}>
+              <defs>
+                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="date" stroke="#71717a" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="#71717a" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v / 1000}k`} />
+              <Tooltip
+                contentStyle={{ backgroundColor: "#12121a", border: "1px solid #1e1e2e", borderRadius: "8px", color: "#e5e5f0" }}
+                formatter={(value) => [formatCurrency(Number(value)), "Revenue"]}
+              />
+              <Area type="monotone" dataKey="revenue" stroke="#8b5cf6" fill="url(#colorRevenue)" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Recent Deliveries */}
+        <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-6">
+          <h2 className="font-semibold mb-4">Recent Deliveries</h2>
+          <div className="space-y-3">
+            {deliveries.slice(0, 6).map((d) => (
+              <div key={d.id} className="flex items-center justify-between py-2 border-b border-[var(--card-border)] last:border-0">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{d.dispensary}</p>
+                  <p className="text-xs text-[var(--muted)]">{d.driver}</p>
+                </div>
+                <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${statusColors[d.status]}`}>
+                  {d.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
